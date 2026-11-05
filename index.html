@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ev Görevleri</title>
+  <meta name="description" content="Evdeki günlük görevleri birlikte takip edin.">
+  <meta name="theme-color" content="#2f7d5b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ev Görevleri">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Seçilen temayı sayfa çizilmeden uygula (yanıp sönmeyi önler).
+    try { var t = localStorage.getItem('eg-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <script src="firebase-config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="seg" role="tablist" aria-label="Görünüm">
+        <button role="tab" data-view="daily">Günlük</button>
+        <button role="tab" data-view="weekly">Haftalık</button>
+        <button role="tab" data-view="monthly">Aylık</button>
+      </div>
+      <div class="top-right">
+        <button id="theme" class="theme-btn" aria-label="Tema değiştir" title="Karanlık / aydınlık"></button>
+        <button id="me" class="av-btn" aria-label="Kullanıcı"></button>
+      </div>
+    </header>
+
+    <div class="datebar">
+      <button id="prev" class="nav-btn" aria-label="Önceki">‹</button>
+      <button id="dateLabel" class="date-label" title="Bugüne dön"><b></b><small></small></button>
+      <button id="next" class="nav-btn" aria-label="Sonraki">›</button>
+    </div>
+
+    <div id="demo" class="demo" hidden>Demo modu: veriler yalnızca bu cihazda. Ortak kullanım için Firebase kurulumu gerekiyor (KURULUM.md).</div>
+
+    <main id="main" aria-live="polite"></main>
+  </div>
+
+  <div id="login" class="overlay" hidden>
+    <div class="sheet">
+      <img src="icons/icon-192.png" alt="" class="logo" width="72" height="72">
+      <h1>Ev Görevleri</h1>
+      <p class="muted">Kendi isminle giriş yap</p>
+      <div id="known" class="chips"></div>
+      <form id="loginForm">
+        <input id="nameInput" maxlength="20" placeholder="Adın" autocomplete="given-name" required>
+        <button type="submit" class="primary">Giriş yap</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="ask" class="overlay dim" hidden>
+    <div class="sheet card">
+      <p id="askText"></p>
+      <div class="ask-btns">
+        <button id="askNo" class="ghost">Vazgeç</button>
+        <button id="askYes" class="primary">Evet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
