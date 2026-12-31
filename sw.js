@@ -1,7 +1,8 @@
 // Service worker: uygulamanın telefona yüklenmesi ve internetsiz açılması için.
-const CACHE = 'ev-gorevleri-v7';
+// Güncellemede buradaki, index.html ve app.js içindeki v numarasını birlikte artır.
+const CACHE = 'ev-gorevleri-v8';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './store.js', './firebase-config.js',
+  './', './index.html', './styles.css?v=8', './app.js?v=8', './store.js?v=8', './firebase-config.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 

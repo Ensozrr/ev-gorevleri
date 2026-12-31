@@ -1,4 +1,4 @@
-import { createStore } from './store.js';
+import { createStore } from './store.js?v=8';
 
 // ---- Ayarlar ----------------------------------------------------------------
 // Uygulamanın başlangıç tarihi: bundan önceki günlere gidilemez.
