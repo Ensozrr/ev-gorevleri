@@ -1,4 +1,4 @@
-import { createStore, SHARED } from './store.js?v=9';
+import { createStore, SHARED } from './store.js?v=10';
 
 // ---- Ayarlar ----------------------------------------------------------------
 // Uygulamanın başlangıç tarihi: bundan önceki günlere gidilemez.
@@ -70,12 +70,13 @@ const fmt = {
 };
 const cap = (s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
 
-// Profil simgeleri: isim sırasına göre dağıtılır, iki kişiye aynı simge düşmez.
-const FACES = ['🦊', '🐼', '🦁', '🐰', '🐯', '🐨', '🐸', '🐵', '🦉', '🐙', '🐶', '🐱'];
+// Profil simgeleri: aile üyelerininki sabit, diğerlerine sıradaki simge verilir.
+const MY_FACE = { enes: '🦁', elifnur: '🐦', havva: '🌸', salih: '🐯', emir: '🐺' };
+const FACES = ['🦊', '🐼', '🐰', '🐨', '🐸', '🐵', '🦉', '🐙', '🐶', '🐱'];
 const slotOf = (name) => Math.max(0, allUsers().findIndex((u) => same(u, name)));
 const colorFor = (name) => COLORS[slotOf(name) % COLORS.length];
 const av = (name, size = '') =>
-  `<span class="av ${size}" style="--c:${colorFor(name)}" title="${esc(name)}">${FACES[slotOf(name) % FACES.length]}</span>`;
+  `<span class="av ${size}" style="--c:${colorFor(name)}" title="${esc(name)}">${MY_FACE[nameKey(name)] || FACES[slotOf(name) % FACES.length]}</span>`;
 const taskById = (id) => TASKS.find((t) => t.id === id) || { id, emoji: '✅', title: id, done: id };
 // Kişiye özel görevlerin kaydında başlık da saklanır; görev sonradan silinse bile adı bilinir.
 const taskOf = (it) => (it.title
