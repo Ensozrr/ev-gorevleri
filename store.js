@@ -10,6 +10,8 @@ export async function createStore() {
   return demoStore();
 }
 
+const newTaskId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 async function firebaseStore(cfg) {
   const [{ initializeApp }, auth, fs] = await Promise.all([
     import(`${FB}/firebase-app.js`),
@@ -27,6 +29,7 @@ async function firebaseStore(cfg) {
     db = fs.getFirestore(app);
   }
   const col = (name) => fs.collection(db, name);
+  const userDoc = (name) => fs.doc(db, 'users', encodeURIComponent(name.toLocaleLowerCase('tr-TR')));
   const rows = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
   return {
@@ -45,19 +48,36 @@ async function firebaseStore(cfg) {
     },
 
     subscribeUsers(cb) {
-      return fs.onSnapshot(col('users'), (s) => cb(rows(s).map((u) => u.name)), (e) => console.error(e));
+      return fs.onSnapshot(col('users'), (s) => cb(rows(s).filter((u) => u.name)), (e) => console.error(e));
     },
 
-    async mark(date, task, user, coins) {
-      await fs.addDoc(col('completions'), { date, task, user, coins, at: Date.now() });
+    // extra: kişisel görevin başlığı/emojisi. onceOwner: tek seferlik kişisel görevin sahibi;
+    // verilirse görev aynı işlemde "yapıldı" olarak kapanır.
+    async mark(date, task, user, coins, extra = {}, onceOwner = null) {
+      const b = fs.writeBatch(db);
+      b.set(fs.doc(col('completions')), { date, task, user, coins, at: Date.now(), ...extra });
+      if (onceOwner) b.update(userDoc(onceOwner), { [`tasks.${task}.done`]: date });
+      await b.commit();
     },
 
-    async unmark(id) {
-      await fs.deleteDoc(fs.doc(db, 'completions', id));
+    async unmark(id, onceOwner = null, task = '') {
+      const b = fs.writeBatch(db);
+      b.delete(fs.doc(db, 'completions', id));
+      if (onceOwner) b.update(userDoc(onceOwner), { [`tasks.${task}.done`]: fs.deleteField() });
+      await b.commit();
+    },
+
+    // Kişisel görevler, kişinin users belgesindeki "tasks" alanında durur.
+    async addTask(to, t) {
+      await fs.setDoc(userDoc(to), { name: to, tasks: { [newTaskId()]: t } }, { merge: true });
+    },
+
+    async removeTask(to, id) {
+      await fs.updateDoc(userDoc(to), { [`tasks.${id}`]: fs.deleteField() });
     },
 
     async addUser(name) {
-      await fs.setDoc(fs.doc(db, 'users', encodeURIComponent(name.toLocaleLowerCase('tr-TR'))), { name, at: Date.now() }, { merge: true });
+      await fs.setDoc(userDoc(name), { name, at: Date.now() }, { merge: true });
     },
 
   };
@@ -75,7 +95,8 @@ function demoStore() {
   let seen = new Set(Object.keys(data.c));
 
   const list = (a, b) => Object.entries(data.c).map(([id, v]) => ({ id, ...v })).filter((x) => x.date >= a && x.date <= b);
-  const names = () => Object.values(data.u).map((u) => u.name);
+  const names = () => Object.values(data.u);
+  const ukey = (name) => name.toLocaleLowerCase('tr-TR');
 
   function emit() {
     for (const s of rangeSubs) s.cb(list(s.a, s.b));
@@ -105,13 +126,26 @@ function demoStore() {
       });
     },
     subscribeUsers(cb) { return sub(userSubs, cb, () => cb(names())); },
-    async mark(date, task, user, coins) {
+    async mark(date, task, user, coins, extra = {}, onceOwner = null) {
       data = load();
       const id = `${date}_${task}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      data.c[id] = { date, task, user, coins, at: Date.now() };
+      data.c[id] = { date, task, user, coins, at: Date.now(), ...extra };
+      if (onceOwner) data.u[ukey(onceOwner)].tasks[task].done = date;
       save();
     },
-    async unmark(id) { data = load(); delete data.c[id]; save(); },
-    async addUser(name) { data = load(); data.u[name.toLocaleLowerCase('tr-TR')] = { name, at: Date.now() }; save(); },
+    async unmark(id, onceOwner = null, task = '') {
+      data = load();
+      delete data.c[id];
+      if (onceOwner) delete data.u[ukey(onceOwner)].tasks[task].done;
+      save();
+    },
+    async addTask(to, t) {
+      data = load();
+      const u = (data.u[ukey(to)] ||= { name: to, at: Date.now() });
+      (u.tasks ||= {})[newTaskId()] = t;
+      save();
+    },
+    async removeTask(to, id) { data = load(); delete data.u[ukey(to)].tasks[id]; save(); },
+    async addUser(name) { data = load(); data.u[ukey(name)] = { ...data.u[ukey(name)], name, at: Date.now() }; save(); },
   };
 }

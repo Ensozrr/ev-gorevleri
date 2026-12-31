@@ -33,6 +33,9 @@ Link şöyle olur: `https://KULLANICIADIN.github.io/DEPO-ADI/`
 
 - Herkes kendi ismiyle girer. Her görevin bir jeton değeri var; görevi yapan o jetonu kazanır.
 - Görevler gün içinde birden fazla kez yapılabilir (ör. mutfak öğlen Ayşe, akşam Mehmet). Her seferinde yapan kişi jeton kazanır.
+- Görevler ikiye ayrılır: **Ortak görevler** (herkes yapabilir) ve **kişisel görevler** (sadece sahibi işaretler, herkes görür).
+- **+ Görev ekle** ile herkes kendine ya da başkasına görev ekler (bir kez / her gün, 10–100 jeton). Görevi sadece ekleyen silebilir.
+- Giriş kalıcıdır; çıkmak için sağ üstteki isim yuvarlağı → **Çıkış yap**.
 - Yanlış işaretlenen kaydı sadece işaretleyen kişi "Kim ne yaptı?" listesindeki **Geri al** ile silebilir.
 - Uygulamaya girince en üstte **"👋 Sen yokken"** kartı çıkar. Bu kartta son girişinden beri diğerlerinin yaptıkları listelenir. *Tamam*'a basınca kapanır.
 - Uygulama açıkken başkası bir görev işaretlerse ekran anında güncellenir ve altta kısa bir mesaj görünür.

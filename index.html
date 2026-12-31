@@ -59,6 +59,26 @@
     </div>
   </div>
 
+  <div id="add" class="overlay dim" hidden>
+    <form id="addForm" class="sheet card add-sheet" novalidate>
+      <h1>Görev ekle</h1>
+      <p class="lbl">Kime?</p>
+      <div id="addTo" class="opts"></div>
+      <label class="lbl" for="addTitle">Görev</label>
+      <input id="addTitle" maxlength="40" placeholder="Örn. Çamaşırları as" autocomplete="off">
+      <p class="lbl">Simge</p>
+      <div id="addEmoji" class="opts"></div>
+      <p class="lbl">Kaç jeton?</p>
+      <div id="addCoins" class="opts"></div>
+      <p class="lbl">Ne sıklıkta?</p>
+      <div id="addRepeat" class="opts"></div>
+      <div class="ask-btns">
+        <button type="button" id="addNo" class="ghost">Vazgeç</button>
+        <button type="submit" class="primary">Ekle</button>
+      </div>
+    </form>
+  </div>
+
   <div id="ask" class="overlay dim" hidden>
     <div class="sheet card">
       <p id="askText"></p>
