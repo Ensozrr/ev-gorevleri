@@ -31,16 +31,13 @@ Link şöyle olur: `https://KULLANICIADIN.github.io/DEPO-ADI/`
 
 ## Nasıl çalışır?
 
-- Herkes kendi ismiyle girer. Her görevin bir jeton değeri var; görevi yapan o jetonu kazanır.
-- Görevler gün içinde birden fazla kez yapılabilir (ör. mutfak öğlen Ayşe, akşam Mehmet). Her seferinde yapan kişi jeton kazanır.
-- Görevler ikiye ayrılır: **Ortak görevler** (herkes yapabilir) ve **kişisel görevler** (sadece sahibi işaretler, herkes görür).
-- **+ Görev ekle** ile herkes kendine ya da başkasına görev ekler (bir kez / her gün, 10–100 jeton). Görevi sadece ekleyen silebilir.
-- Giriş kalıcıdır; çıkmak için sağ üstteki isim yuvarlağı → **Çıkış yap**.
-- Yanlış işaretlenen kaydı sadece işaretleyen kişi "Kim ne yaptı?" listesindeki **Geri al** ile silebilir.
-- Uygulamaya girince en üstte **"👋 Sen yokken"** kartı çıkar. Bu kartta son girişinden beri diğerlerinin yaptıkları listelenir. *Tamam*'a basınca kapanır.
-- Uygulama açıkken başkası bir görev işaretlerse ekran anında güncellenir ve altta kısa bir mesaj görünür.
-- Görevler her gün sıfırdan başlar. Kayıtlar silinmez; **Haftalık** ve **Aylık** sekmeleri aynı kayıtları hafta (Pzt–Paz) ve ay bazında toplar.
-- Başlangıç tarihi 5 Kasım 2026'dır (`app.js` → `START`).
+- Telefon kullanıcıyı bir kez sorar, sonra hatırlar. Çıkmak için sağ üstteki **isim · Çıkış** düğmesi.
+- Üstte herkesin simgesi vardır. Simgeye dokununca o kişinin kişisel görevleri açılır; kırmızı sayı bekleyen görevdir.
+- Kişisel görevi sadece sahibi, ortak görevleri herkes işaretler. Ortak görev günde birden çok kez yapılabilir.
+- **+ Görev ekle** ile herkes kendine ya da başkasına görev ekler (bir kez / her gün, 10–100 altın). Sadece ekleyen silebilir.
+- Her görev altın kazandırır. Toplam altın, kişinin `users` belgesindeki `gold` alanında tutulur.
+- Yanlış işareti sadece yapan kişi görevin altındaki **Geri al** ile kaldırır.
+- Başlangıç tarihi 31 Aralık 2026'dır (`app.js` → `START`).
 - Görevleri değiştirmek için: `app.js` en üstteki `TASKS` listesi.
 - Güvenlik notu: Giriş sadece isimle yapılıyor, şifre yok. Linki sadece ev halkıyla paylaş.
 - İleride telefona bildirim istersek Firebase Cloud Messaging eklenebilir.

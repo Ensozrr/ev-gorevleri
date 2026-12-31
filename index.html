@@ -24,21 +24,19 @@
 <body>
   <div class="app">
     <header class="top">
-      <div class="seg" role="tablist" aria-label="Görünüm">
-        <button role="tab" data-view="daily">Günlük</button>
-        <button role="tab" data-view="weekly">Haftalık</button>
-        <button role="tab" data-view="monthly">Aylık</button>
-      </div>
+      <h1 class="brand">Ev Görevleri</h1>
       <div class="top-right">
         <button id="theme" class="theme-btn" aria-label="Tema değiştir" title="Karanlık / aydınlık"></button>
-        <button id="me" class="av-btn" aria-label="Kullanıcı"></button>
+        <button id="me" class="me-btn"></button>
       </div>
     </header>
 
+    <nav id="profiles" class="profiles" aria-label="Kişiler"></nav>
+
     <div class="datebar">
-      <button id="prev" class="nav-btn" aria-label="Önceki">‹</button>
-      <button id="dateLabel" class="date-label" title="Bugüne dön"><b></b><small></small></button>
-      <button id="next" class="nav-btn" aria-label="Sonraki">›</button>
+      <button id="prev" class="nav-btn" aria-label="Önceki hafta">‹</button>
+      <div id="days" class="days"></div>
+      <button id="next" class="nav-btn" aria-label="Sonraki hafta">›</button>
     </div>
 
     <div id="demo" class="demo" hidden>Demo modu: veriler yalnızca bu cihazda. Ortak kullanım için Firebase kurulumu gerekiyor (KURULUM.md).</div>
@@ -48,12 +46,11 @@
 
   <div id="login" class="overlay" hidden>
     <div class="sheet">
-      <img src="icons/icon-192.png" alt="" class="logo" width="72" height="72">
-      <h1>Ev Görevleri</h1>
-      <p class="muted">Kendi isminle giriş yap</p>
-      <div id="known" class="chips"></div>
+      <h1>Sen kimsin?</h1>
+      <p class="muted">Bir kez seç, telefon seni hatırlar</p>
+      <div id="known" class="profiles login-grid"></div>
       <form id="loginForm">
-        <input id="nameInput" maxlength="20" placeholder="Adın" autocomplete="given-name" required>
+        <input id="nameInput" maxlength="20" placeholder="Listede yoksan adını yaz" autocomplete="given-name" required>
         <button type="submit" class="primary">Giriş yap</button>
       </form>
     </div>
@@ -68,7 +65,7 @@
       <input id="addTitle" maxlength="40" placeholder="Örn. Çamaşırları as" autocomplete="off">
       <p class="lbl">Simge</p>
       <div id="addEmoji" class="opts"></div>
-      <p class="lbl">Kaç jeton?</p>
+      <p class="lbl">Kaç altın?</p>
       <div id="addCoins" class="opts"></div>
       <p class="lbl">Ne sıklıkta?</p>
       <div id="addRepeat" class="opts"></div>

@@ -71,17 +71,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Üst bar */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.seg {
-  display: inline-flex; background: var(--card); border: 1px solid var(--line);
-  border-radius: 12px; padding: 3px; box-shadow: var(--shadow);
-}
-.seg button {
-  border: 0; background: none; padding: 7px 12px; border-radius: 9px;
-  font-size: 14px; font-weight: 600; color: var(--muted);
-}
-.seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.brand { font-size: 20px; margin: 0; }
 .top-right { display: flex; align-items: center; gap: 8px; }
-.av-btn { border: 0; background: none; padding: 0; }
+.me-btn { min-height: 40px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); padding: 0 14px; font-size: 13px; font-weight: 600; }
+.me-btn:empty { display: none; }
 
 .av {
   --c: #888;
@@ -89,19 +82,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 28px; height: 28px; border-radius: 50%;
   background: var(--c); color: #fff; font-weight: 700; font-size: 13px;
 }
-.av.lg { width: 40px; height: 40px; font-size: 16px; }
+.av.xl { width: 100%; height: 100%; border-radius: 14px; font-size: 30px; }
 .av.sm { width: 24px; height: 24px; font-size: 11px; }
 
-/* Tarih */
-.datebar { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 14px; }
-.nav-btn {
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
-  background: var(--card); font-size: 24px; line-height: 1; padding-bottom: 3px;
-}
-.nav-btn:disabled { opacity: .3; cursor: default; }
-.date-label { border: 0; background: none; text-align: center; display: grid; }
-.date-label b { font-size: 19px; }
-.date-label small { color: var(--muted); font-size: 13px; }
+/* Profil simgeleri */
+.profiles { display: grid; grid-template-columns: repeat(auto-fit, 58px); justify-content: center; gap: 12px 8px; margin: 20px 0 4px; }
+.profile { border: 0; background: none; padding: 0; display: grid; gap: 6px; justify-items: center; min-width: 0; }
+.tile { position: relative; width: 100%; aspect-ratio: 1; border-radius: 17px; padding: 3px; border: 3px solid transparent; }
+.profile[aria-pressed="true"] .tile { border-color: var(--ink); }
+.pname { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.profile[aria-pressed="true"] .pname { color: var(--ink); font-weight: 700; }
+.badge { position: absolute; top: -5px; right: -5px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #c8322b; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.login-grid { grid-template-columns: repeat(auto-fit, 92px); margin: 24px 0; }
+
+/* Günler */
+.datebar { display: flex; align-items: center; gap: 4px; margin: 16px 0 10px; }
+.nav-btn { width: 32px; height: 44px; flex: none; border: 0; background: none; font-size: 26px; line-height: 1; color: var(--muted); }
+.nav-btn:disabled { opacity: .25; cursor: default; }
+.days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.d { border: 0; background: none; border-radius: 12px; padding: 6px 0; display: grid; justify-items: center; line-height: 1.25; }
+.d small { font-size: 11px; color: var(--muted); }
+.d:disabled { opacity: .3; cursor: default; }
+.d.today b { color: var(--accent); }
+.d[aria-pressed="true"] { background: var(--accent); }
+.d[aria-pressed="true"] :is(b, small) { color: var(--accent-ink); }
 
 .demo {
   font-size: 13px; background: var(--today); border: 1px solid var(--line);
@@ -114,7 +118,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 14px; box-shadow: var(--shadow); margin-bottom: 14px;
 }
 .card h2 { font-size: 15px; margin: 0 0 10px; }
-.progress-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
 .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 
@@ -135,19 +138,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .task.done .coin { opacity: .75; }
 .plus { color: var(--coin-ink); font-weight: 700; font-size: 13px; white-space: nowrap; }
-.progress-sub { margin-top: 8px; font-size: 13px; color: var(--muted); }
 .coins { color: var(--coin-ink); white-space: nowrap; }
-.coins-sub { display: block; text-align: right; font-weight: 600; font-size: 12px; }
 .task .meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
 .who-time { display: inline-flex; align-items: center; gap: 5px; }
-.again { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent); }
 .task.done .check { font-size: 13px; }
-.feed .undo { font-size: 12px; padding: 2px 4px; white-space: nowrap; }
-.week .c { position: relative; }
-.week .cnt {
-  position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px;
-  background: var(--ink); color: var(--bg); font-size: 10px; font-weight: 800; display: grid; place-items: center;
-}
 .task .check {
   width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line);
   display: grid; place-items: center; color: transparent; font-weight: 800;
@@ -156,13 +150,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .task.done .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .task.done .title { text-decoration: line-through; text-decoration-color: var(--muted); }
 
-.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.feed li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.feed time { margin-left: auto; color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); font-size: 14px; margin: 0; }
-.missed { border-color: var(--accent); background: var(--accent-soft); }
-.missed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.missed-head h2 { margin: 0; }
 .link { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14px; padding: 4px 6px; }
 
 /* Ortak / kişisel bölümler */
@@ -170,8 +158,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sec-head h2 { font-size: 17px; margin: 0; }
 .add-btn { border: 0; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; padding: 10px 16px; }
 .sec-empty { margin-bottom: 18px; }
-.person { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
-.ptask .del { display: block; margin-left: auto; font-size: 12px; padding: 8px 6px; }
+.links { display: flex; justify-content: flex-end; gap: 6px; }
+.sec-head h2 { display: flex; align-items: center; gap: 8px; }
+.ptask .del { font-size: 12px; padding: 8px 6px; }
 .task .title { overflow-wrap: anywhere; }
 .task.readonly:active { transform: none; }
 
@@ -185,48 +174,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #addTitle { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .add-sheet .ask-btns { margin-top: 18px; }
 
-/* Haftalık tablo */
-.week { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 4px; align-items: center; }
-.week .h {
-  border: 0; background: none; padding: 4px 0; border-radius: 8px;
-  font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2;
-}
-.week .h b { display: block; font-size: 14px; color: var(--ink); }
-.week .h.today { background: var(--today); }
-.week .rl { font-size: 20px; text-align: center; }
-.week .c { height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--bg); }
-.week .c.today { background: var(--today); }
-.week .c.future { opacity: .35; }
-.week .c .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-
 .rank { display: grid; gap: 10px; }
 .rank-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
 .rank-row .bar { height: 6px; margin-top: 4px; }
 .rank-row .bar i { background: var(--c); }
 .rank-row b { font-variant-numeric: tabular-nums; }
-
-/* Aylık takvim */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal .dow { font-size: 11px; color: var(--muted); text-align: center; padding-bottom: 2px; }
-.cal .day {
-  aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--bg);
-  display: grid; place-items: center; align-content: center; gap: 1px; padding: 0;
-  font-size: 13px; font-weight: 600; position: relative;
-}
-.cal .day small { font-size: 10px; font-weight: 500; color: var(--muted); }
-.cal .day.l1 { background: color-mix(in srgb, var(--accent) 20%, var(--bg)); }
-.cal .day.l2 { background: color-mix(in srgb, var(--accent) 40%, var(--bg)); }
-.cal .day.l3 { background: color-mix(in srgb, var(--accent) 65%, var(--bg)); }
-.cal .day.l4 { background: var(--accent); color: var(--accent-ink); }
-.cal .day.l4 small { color: var(--accent-ink); }
-.cal .day.today { outline: 2px solid var(--ink); outline-offset: -2px; }
-.cal .day.off { opacity: .3; cursor: default; }
-
-.task-stats { display: grid; gap: 10px; }
-.task-stat { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
-.task-stat .emoji { font-size: 20px; text-align: center; }
-.task-stat .who { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
 
 /* Giriş */
 .overlay {
@@ -235,7 +187,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .overlay[hidden] { display: none; }
 .sheet { width: 100%; max-width: 360px; text-align: center; }
-.logo { border-radius: 18px; }
 .sheet h1 { margin: 12px 0 4px; font-size: 26px; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0; }
 .chip {
@@ -268,6 +219,3 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .toast[hidden] { display: none; }
 
-@media (max-width: 380px) {
-  .seg button { padding: 7px 9px; font-size: 13px; }
-}

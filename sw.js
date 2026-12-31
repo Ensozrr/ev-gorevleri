@@ -1,5 +1,5 @@
 // Service worker: uygulamanın telefona yüklenmesi ve internetsiz açılması için.
-const CACHE = 'ev-gorevleri-v6';
+const CACHE = 'ev-gorevleri-v7';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './store.js', './firebase-config.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',

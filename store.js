@@ -52,18 +52,19 @@ async function firebaseStore(cfg) {
     },
 
     // extra: kişisel görevin başlığı/emojisi. onceOwner: tek seferlik kişisel görevin sahibi;
-    // verilirse görev aynı işlemde "yapıldı" olarak kapanır.
+    // verilirse görev aynı işlemde "yapıldı" olarak kapanır. Kazanılan altın kişinin toplamına eklenir.
     async mark(date, task, user, coins, extra = {}, onceOwner = null) {
       const b = fs.writeBatch(db);
       b.set(fs.doc(col('completions')), { date, task, user, coins, at: Date.now(), ...extra });
+      b.set(userDoc(user), { name: user, gold: fs.increment(coins) }, { merge: true });
       if (onceOwner) b.update(userDoc(onceOwner), { [`tasks.${task}.done`]: date });
       await b.commit();
     },
 
-    async unmark(id, onceOwner = null, task = '') {
+    async unmark(it, coins, reopen) {
       const b = fs.writeBatch(db);
-      b.delete(fs.doc(db, 'completions', id));
-      if (onceOwner) b.update(userDoc(onceOwner), { [`tasks.${task}.done`]: fs.deleteField() });
+      b.delete(fs.doc(db, 'completions', it.id));
+      b.update(userDoc(it.user), { gold: fs.increment(-coins), ...(reopen ? { [`tasks.${it.task}.done`]: fs.deleteField() } : {}) });
       await b.commit();
     },
 
@@ -130,13 +131,17 @@ function demoStore() {
       data = load();
       const id = `${date}_${task}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       data.c[id] = { date, task, user, coins, at: Date.now(), ...extra };
+      const u = (data.u[ukey(user)] ||= { name: user, at: Date.now() });
+      u.gold = (u.gold || 0) + coins;
       if (onceOwner) data.u[ukey(onceOwner)].tasks[task].done = date;
       save();
     },
-    async unmark(id, onceOwner = null, task = '') {
+    async unmark(it, coins, reopen) {
       data = load();
-      delete data.c[id];
-      if (onceOwner) delete data.u[ukey(onceOwner)].tasks[task].done;
+      delete data.c[it.id];
+      const u = data.u[ukey(it.user)];
+      u.gold = (u.gold || 0) - coins;
+      if (reopen) delete u.tasks[it.task].done;
       save();
     },
     async addTask(to, t) {
