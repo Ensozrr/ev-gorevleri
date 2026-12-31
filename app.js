@@ -1,24 +1,24 @@
-import { createStore } from './store.js?v=8';
+import { createStore, SHARED } from './store.js?v=9';
 
 // ---- Ayarlar ----------------------------------------------------------------
 // Uygulamanın başlangıç tarihi: bundan önceki günlere gidilemez.
 const START = '2026-12-31';
 
-// Günlük görevler. Yeni görev eklemek için bu listeye bir satır ekleyin
-// (id değişmemeli; functions/index.js içindeki listeyi de güncelleyin).
-// coins: görevi yapan kişinin kazandığı altın.
+// Hazır ortak görevler (id değişmemeli). Uygulama içinden eklenen ortak görevler veritabanında durur.
+// Her görev, yapan kişiye GOLD kadar (1) altın kazandırır.
+const GOLD = 1;
 const TASKS = [
-  { id: 'supurme',  emoji: '🧹', title: 'Evi süpür',                    done: 'evi süpürdü',                    coins: 50 },
-  { id: 'kedi-su',  emoji: '💧', title: 'Kedilerin suyunu değiştir',    done: 'kedilerin suyunu değiştirdi',    coins: 10 },
-  { id: 'kedi-kap', emoji: '🐱', title: 'Kedilerin kaplarını değiştir', done: 'kedilerin kaplarını değiştirdi', coins: 20 },
-  { id: 'mutfak',   emoji: '🍽️', title: 'Mutfağı topla',                done: 'mutfağı topladı',                coins: 30 },
-  { id: 'ortalik',  emoji: '🧺', title: 'Ortalığı topla',               done: 'ortalığı topladı',               coins: 30 },
-  { id: 'cop',      emoji: '🗑️', title: 'Çöpü dışarı bırak',            done: 'çöpü dışarı bıraktı',            coins: 10 },
-  { id: 'ekmek',    emoji: '🥖', title: 'Eve ekmek al',                 done: 'eve ekmek aldı',                 coins: 70 },
+  { id: 'supurme',  emoji: '🧹', title: 'Evi süpür',                    done: 'evi süpürdü' },
+  { id: 'kedi-su',  emoji: '💧', title: 'Kedilerin suyunu değiştir',    done: 'kedilerin suyunu değiştirdi' },
+  { id: 'kedi-kap', emoji: '🐱', title: 'Kedilerin kaplarını değiştir', done: 'kedilerin kaplarını değiştirdi' },
+  { id: 'mutfak',   emoji: '🍽️', title: 'Mutfağı topla',                done: 'mutfağı topladı' },
+  { id: 'ortalik',  emoji: '🧺', title: 'Ortalığı topla',               done: 'ortalığı topladı' },
+  { id: 'cop',      emoji: '🗑️', title: 'Çöpü dışarı bırak',            done: 'çöpü dışarı bıraktı' },
+  { id: 'ekmek',    emoji: '🥖', title: 'Eve ekmek al',                 done: 'eve ekmek aldı' },
 ];
 // Görevler gün içinde birden fazla kez (aynı ya da farklı kişi tarafından) yapılabilir.
 // Bir görevi günde tek sefere sınırlamak için o satıra  once: true  ekleyin.
-const coin = (n) => `<span class="coin">🪙 ${n} altın</span>`;
+const COIN = '<img class="gold" src="icons/altin.png" alt="altın" width="22" height="22">';
 const COLORS = ['#e07a5f', '#3d85c6', '#2a9d6f', '#e09f3e', '#9b5de5', '#d6456b', '#4f6d8f', '#b5651d'];
 
 // ---- Yardımcılar ------------------------------------------------------------
@@ -76,15 +76,15 @@ const slotOf = (name) => Math.max(0, allUsers().findIndex((u) => same(u, name)))
 const colorFor = (name) => COLORS[slotOf(name) % COLORS.length];
 const av = (name, size = '') =>
   `<span class="av ${size}" style="--c:${colorFor(name)}" title="${esc(name)}">${FACES[slotOf(name) % FACES.length]}</span>`;
-const taskById = (id) => TASKS.find((t) => t.id === id) || { id, emoji: '✅', title: id, done: id, coins: 0 };
+const taskById = (id) => TASKS.find((t) => t.id === id) || { id, emoji: '✅', title: id, done: id };
 // Kişiye özel görevlerin kaydında başlık da saklanır; görev sonradan silinse bile adı bilinir.
 const taskOf = (it) => (it.title
   ? { emoji: it.emoji || '📌', title: it.title, done: `“${it.title}” görevini yaptı` }
   : taskById(it.task));
 const nameKey = (n) => String(n || '').toLocaleLowerCase('tr-TR');
 const same = (a, b) => nameKey(a) === nameKey(b);
-// Kayıtta saklanan altın kullanılır; böylece ileride altın değeri değişse de geçmiş toplamlar bozulmaz.
-const coinsOf = (it) => (typeof it.coins === 'number' ? it.coins : taskById(it.task).coins);
+// Kayıtta saklanan altın kullanılır; geri alınınca kazanılan kadar düşülür.
+const coinsOf = (it) => (typeof it.coins === 'number' ? it.coins : GOLD);
 
 // ---- Durum ------------------------------------------------------------------
 const state = {
@@ -96,6 +96,8 @@ const state = {
   items: new Map(),   // kayıt id -> kayıt
   byDT: new Map(),    // "tarih_görev" -> [kayıtlar, saate göre]
   users: [],          // [{ name, gold: toplam altın, tasks: { id: kişisel görev } }]
+  shared: {},         // { tasks: { id: eklenen ortak görev }, hidden: { id: true → kaldırılan hazır görev } }
+  edit: false,        // ortak görevleri düzenleme modu
   rangeKey: '',
   unsub: null,
 };
@@ -129,9 +131,22 @@ function personalTasks(name) {
     .map(([id, t]) => ({ id, to: u.name, ...t }))
     .sort((a, b) => a.at - b.at);
 }
-const personalOn = (name, d) => personalTasks(name).filter((t) =>
-  t.date <= d && (t.repeat === 'daily' || !t.done || t.done === d));
-const findPersonal = (id) => {
+const visibleOn = (t, d) => t.date <= d && (t.repeat === 'daily' || !t.done || t.done === d);
+const personalOn = (name, d) => personalTasks(name).filter((t) => visibleOn(t, d));
+
+// Ortak görevler: hazır liste (kaldırılanlar hariç) + ev halkının ekledikleri.
+const isHidden = (id) => Boolean(state.shared.hidden?.[id]);
+const extraShared = () => Object.entries(state.shared.tasks || {})
+  .filter(([, t]) => t && t.title)
+  .map(([id, t]) => ({ id, to: SHARED, ...t, once: t.repeat !== 'daily' }))
+  .sort((a, b) => a.at - b.at);
+const sharedOn = (d) => [
+  ...TASKS.filter((t) => !isHidden(t.id) || getAll(d, t.id).length), // yapıldığı günde görünmeye devam eder
+  ...extraShared().filter((t) => visibleOn(t, d)),
+];
+const findAdded = (id) => {
+  const s = extraShared().find((t) => t.id === id);
+  if (s) return s;
   for (const u of state.users) if (u.tasks?.[id]?.title) return { id, to: u.name, ...u.tasks[id] };
   return null;
 };
@@ -192,7 +207,7 @@ function renderTasks() {
     const mine = all.filter((it) => same(it.user, state.user)).pop();
     const links = (mine ? `<button class="link del" data-undo="${esc(mine.id)}">Geri al</button>` : '') + extra;
     const inner = `<span class="emoji">${esc(t.emoji)}</span>
-      <span><div class="title-row"><span class="title">${esc(t.title)}</span>${coin(t.coins)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</span>
+      <span><div class="title-row"><span class="title">${esc(t.title)}</span>${COIN}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</span>
       <span class="check">${all.length > 1 ? `×${all.length}` : '✓'}</span>`;
     const cls = `task ${all.length ? 'done' : ''}`;
     return `<div class="ptask">${attr ? `<button class="${cls}" ${attr}>${inner}</button>` : `<div class="${cls} readonly">${inner}</div>`}${links ? `<div class="links">${links}</div>` : ''}</div>`;
@@ -217,14 +232,19 @@ function renderTasks() {
   return `
     <div class="sec-head"><h2>${who ? `${av(who, 'sm')} ${esc(who)}` : 'Kişisel görevler'}</h2><button class="add-btn" data-action="add">+ Görev ekle</button></div>
     ${personalHtml}
-    <div class="sec-head"><h2>🏠 Ortak görevler</h2></div>
-    <div class="tasks">${TASKS.map((t) => row(t, getAll(d, t.id), `data-task="${t.id}"`, '')).join('')}</div>
-    <div class="card"><h2>🪙 Kim ne kadar altın kazandı?</h2>
+    <div class="sec-head"><h2>🏠 Ortak görevler</h2><button class="link" data-action="edit">${state.edit ? 'Bitti' : 'Düzenle'}</button></div>
+    <div class="tasks">${sharedOn(d).map((t) => row(t, getAll(d, t.id), `data-task="${esc(t.id)}"`,
+      t.by ? `${t.once ? 'Bir kez' : 'Her gün'} · ${esc(t.by)} ekledi` : '',
+      state.edit && !isHidden(t.id) ? `<button class="link del danger" data-rm="${esc(t.id)}">Kaldır</button>` : '')).join('')}
+      <button class="add-row" data-action="add-shared">+ Ortak görev ekle</button></div>
+    ${state.edit && TASKS.some((t) => isHidden(t.id)) ? `<div class="removed"><p class="lbl">Kaldırılanlar (geri getirmek için dokun)</p>
+      <div class="opts">${TASKS.filter((t) => isHidden(t.id)).map((t) => `<button class="chip opt" data-restore="${t.id}">${t.emoji} ${esc(t.title)}</button>`).join('')}</div></div>` : ''}
+    <div class="card"><h2>${COIN} Kim ne kadar altın kazandı?</h2>
       <div class="rank">${gold.map(([u, n, day], i) => `
         <div class="rank-row" style="--c:${colorFor(u)}">${av(u)}
           <span>${esc(u)} ${n && medal[i] ? medal[i] : ''}${day ? `<small class="muted"> ${d === state.today ? 'bugün' : 'o gün'} +${day}</small>` : ''}
             <div class="bar"><i style="width:${(n / max) * 100}%"></i></div></span>
-          <b class="coins">🪙 ${n}</b></div>`).join('')}</div></div>`;
+          <b class="coins">${n} ${COIN}</b></div>`).join('')}</div></div>`;
 }
 
 // ---- Eylemler ---------------------------------------------------------------
@@ -253,26 +273,43 @@ function ask(text, yes = 'Evet') {
 async function onTask(taskId) {
   const d = state.date;
   const all = getAll(d, taskId);
-  const t = taskById(taskId);
+  const added = findAdded(taskId);
+  const t = added || taskById(taskId);
+  if (busy.has(taskId)) return;
+  busy.add(taskId);
   try {
     if (all.length) {
       const last = all[all.length - 1];
       if (t.once) { toast(`Bu görevi ${last.user} ${fmt.time(last.at)}'de yaptı`); return; }
       const who = last.user === state.user ? 'Sen' : last.user;
-      const ok = await ask(`"${t.title}" en son ${who} tarafından ${fmt.time(last.at)}'de yapıldı. Sen tekrar yaptın mı? (+${t.coins} altın)`, 'Evet, yaptım');
+      const ok = await ask(`"${t.title}" en son ${who} tarafından ${fmt.time(last.at)}'de yapıldı. Sen tekrar yaptın mı? (+${GOLD} altın)`, 'Evet, yaptım');
       if (!ok) return;
     }
-    await state.store.mark(d, taskId, state.user, t.coins);
-    toast(`${t.emoji} +${t.coins} altın kazandın`);
+    await state.store.mark(d, taskId, state.user, GOLD, added ? { title: t.title, emoji: t.emoji } : {}, added && t.once ? SHARED : null);
+    toast(`${t.emoji} +${GOLD} altın kazandın`);
     if (navigator.vibrate) navigator.vibrate(15);
   } catch (err) {
     console.error(err);
     toast('Kaydedilemedi. İnternet bağlantını kontrol et.');
-  }
+  } finally { busy.delete(taskId); }
+}
+
+async function onRemoveShared(id) {
+  const added = findAdded(id);
+  const t = added || taskById(id);
+  if (!(await ask(`“${t.title}” ortak görevlerden kaldırılsın mı? Herkesin listesinden çıkar, kazanılmış altınlar silinmez.`, 'Kaldır'))) return;
+  try {
+    if (added) await state.store.removeTask(SHARED, id);
+    else await state.store.setHidden(id, true);
+    toast('Görev kaldırıldı');
+  } catch (err) { console.error(err); toast('Kaldırılamadı.'); }
+}
+async function onRestore(id) {
+  try { await state.store.setHidden(id, false); toast('Görev geri geldi'); } catch (err) { console.error(err); toast('Geri getirilemedi.'); }
 }
 
 async function onPersonal(id) {
-  const t = findPersonal(id);
+  const t = findAdded(id);
   if (!t || !same(t.to, state.user)) return;
   const d = state.date;
   const it = getAll(d, id)[0];
@@ -280,8 +317,8 @@ async function onPersonal(id) {
   if (busy.has(id)) return; // çift dokunuşta iki kez altın yazılmasın
   busy.add(id);
   try {
-    await state.store.mark(d, id, state.user, t.coins, { title: t.title, emoji: t.emoji }, t.repeat === 'daily' ? null : t.to);
-    toast(`${t.emoji} +${t.coins} altın kazandın`);
+    await state.store.mark(d, id, state.user, GOLD, { title: t.title, emoji: t.emoji }, t.repeat === 'daily' ? null : t.to);
+    toast(`${t.emoji} +${GOLD} altın kazandın`);
     if (navigator.vibrate) navigator.vibrate(15);
   } catch (err) {
     console.error(err);
@@ -291,7 +328,7 @@ async function onPersonal(id) {
 const busy = new Set();
 
 async function onDelete(id) {
-  const t = findPersonal(id);
+  const t = findAdded(id);
   if (!t || !same(t.by, state.user)) return;
   const who = same(t.to, state.user) ? '' : `${t.to} için eklediğin `;
   if (!(await ask(`${who}“${t.title}” görevi silinsin mi? Kazanılmış altınlar silinmez.`, 'Sil'))) return;
@@ -300,17 +337,15 @@ async function onDelete(id) {
 
 // ---- Görev ekleme penceresi -------------------------------------------------
 const EMOJIS = ['📌', '🧺', '👕', '🍳', '🛒', '🚿', '🪴', '🐱', '📚', '🧽', '🛏️', '🔧'];
-const COINS = [10, 20, 30, 50, 70, 100]; // firestore.rules üst sınırı 100
-const draft = { to: '', emoji: EMOJIS[0], coins: 20, repeat: 'once' };
+const draft = { to: '', emoji: EMOJIS[0], repeat: 'once' };
 function drawAdd() {
   const opt = (key, val, html) => `<button type="button" class="chip opt" data-key="${key}" data-val="${esc(val)}" aria-pressed="${String(draft[key]) === String(val)}">${html}</button>`;
-  $('#addTo').innerHTML = allUsers().map((u) => opt('to', u, `${av(u)}${esc(u)}${same(u, state.user) ? ' (ben)' : ''}`)).join('');
+  $('#addTo').innerHTML = opt('to', SHARED, '🏠 Ortak') + allUsers().map((u) => opt('to', u, `${av(u)}${esc(u)}${same(u, state.user) ? ' (ben)' : ''}`)).join('');
   $('#addEmoji').innerHTML = EMOJIS.map((x) => opt('emoji', x, x)).join('');
-  $('#addCoins').innerHTML = COINS.map((n) => opt('coins', n, `🪙 ${n}`)).join('');
   $('#addRepeat').innerHTML = opt('repeat', 'once', 'Bir kez') + opt('repeat', 'daily', 'Her gün');
 }
-function openAdd() {
-  Object.assign(draft, { to: state.profile || '', emoji: EMOJIS[0], coins: 20, repeat: 'once' });
+function openAdd(to) {
+  Object.assign(draft, { to: to || '', emoji: EMOJIS[0], repeat: 'once' });
   $('#addTitle').value = '';
   drawAdd();
   $('#add').hidden = false;
@@ -319,11 +354,11 @@ async function submitAdd() {
   const title = $('#addTitle').value.trim().replace(/\s+/g, ' ');
   if (!draft.to) return toast('Görev kime eklensin? Bir kişi seç.');
   if (!title) return toast('Görevin adını yaz.');
-  const { to, emoji, coins, repeat } = draft;
+  const { to, emoji, repeat } = draft;
   $('#add').hidden = true;
   try {
-    await state.store.addTask(to, { title, emoji, coins, repeat, by: state.user, date: state.today, at: Date.now() });
-    toast(same(to, state.user) ? 'Görev sana eklendi' : `Görev eklendi: ${to}`);
+    await state.store.addTask(to, { title, emoji, repeat, by: state.user, date: state.today, at: Date.now() });
+    toast(to === SHARED ? 'Ortak görevlere eklendi' : same(to, state.user) ? 'Görev sana eklendi' : `Görev eklendi: ${to}`);
   } catch (err) { console.error(err); toast('Eklenemedi. İnternet bağlantını kontrol et.'); }
 }
 
@@ -331,8 +366,9 @@ async function onUndo(id) {
   const it = state.items.get(id);
   if (!it || !same(it.user, state.user)) return;
   const t = taskOf(it);
+  const added = findAdded(it.task);
   if (!(await ask(`"${t.title}" (${fmt.time(it.at)}) işaretini geri almak istiyor musun? ${coinsOf(it)} altın düşülecek.`, 'Geri al'))) return;
-  try { await state.store.unmark(it, coinsOf(it), Boolean(findPersonal(it.task)?.done)); } catch (err) { console.error(err); toast('Geri alınamadı.'); }
+  try { await state.store.unmark(it, coinsOf(it), added?.done ? added.to : null); } catch (err) { console.error(err); toast('Geri alınamadı.'); }
 }
 
 function go(date) {
@@ -429,7 +465,13 @@ function bind() {
     if (await ask(`${state.user} olarak giriş yaptın. Çıkış yapmak ister misin?`, 'Çıkış yap')) logout();
   });
   $('#main').addEventListener('click', (e) => {
-    if (e.target.closest('[data-action="add"]')) return openAdd();
+    if (e.target.closest('[data-action="add"]')) return openAdd(state.profile);
+    if (e.target.closest('[data-action="add-shared"]')) return openAdd(SHARED);
+    if (e.target.closest('[data-action="edit"]')) { state.edit = !state.edit; return render(); }
+    const rm = e.target.closest('[data-rm]');
+    if (rm) return onRemoveShared(rm.dataset.rm);
+    const back = e.target.closest('[data-restore]');
+    if (back) return onRestore(back.dataset.restore);
     const del = e.target.closest('[data-del]');
     if (del) return onDelete(del.dataset.del);
     const own = e.target.closest('[data-ptask]');
@@ -442,7 +484,7 @@ function bind() {
   $('#addForm').addEventListener('click', (e) => {
     const o = e.target.closest('[data-key]');
     if (!o) return;
-    draft[o.dataset.key] = o.dataset.key === 'coins' ? Number(o.dataset.val) : o.dataset.val;
+    draft[o.dataset.key] = o.dataset.val;
     drawAdd();
   });
   $('#addForm').addEventListener('submit', (e) => { e.preventDefault(); submitAdd(); });
@@ -483,8 +525,9 @@ async function main() {
     return;
   }
   $('#demo').hidden = state.store.mode !== 'demo';
-  state.store.subscribeUsers((users) => {
+  state.store.subscribeUsers((users, shared) => {
     state.users = users;
+    state.shared = shared;
     announceNew();
     render();
     if (!$('#login').hidden) showLogin();

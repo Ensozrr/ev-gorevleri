@@ -8,7 +8,6 @@
   --accent-ink: #ffffff;
   --accent-soft: #e3f1e9;
   --today: #fff6df;
-  --coin-bg: #fdf0c8;
   --coin-ink: #9a6a00;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(0,0,0,.05);
   color-scheme: light;
@@ -25,7 +24,6 @@
     --accent-ink: #0c1a13;
     --accent-soft: #1b3326;
     --today: #2b2618;
-    --coin-bg: #3a3116;
     --coin-ink: #f2c94c;
     --shadow: none;
     color-scheme: dark;
@@ -41,7 +39,6 @@
   --accent-ink: #0c1a13;
   --accent-soft: #1b3326;
   --today: #2b2618;
-  --coin-bg: #3a3116;
   --coin-ink: #f2c94c;
   --shadow: none;
   color-scheme: dark;
@@ -130,14 +127,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .task:active { transform: scale(.985); }
 .task .emoji { font-size: 28px; text-align: center; }
-.task .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.task .title-row { display: flex; align-items: center; gap: 8px;  }
 .task .title { font-weight: 600; }
-.coin {
-  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px;
-  background: var(--coin-bg); color: var(--coin-ink); font-size: 11px; font-weight: 700; white-space: nowrap;
-}
-.task.done .coin { opacity: .75; }
-.plus { color: var(--coin-ink); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.gold { flex: none; vertical-align: -5px; }
 .coins { color: var(--coin-ink); white-space: nowrap; }
 .task .meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
 .who-time { display: inline-flex; align-items: center; gap: 5px; }
@@ -163,6 +155,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ptask .del { font-size: 12px; padding: 8px 6px; }
 .task .title { overflow-wrap: anywhere; }
 .task.readonly:active { transform: none; }
+
+.add-row { min-height: 52px; border: 2px dashed var(--line); border-radius: 16px; background: none; color: var(--accent); font-weight: 700; }
+.link.danger { color: #d0453d; }
+.removed { margin: -6px 0 18px; }
 
 /* Görev ekleme penceresi */
 .add-sheet { text-align: left; max-width: 440px; max-height: calc(100dvh - 48px); overflow-y: auto; }

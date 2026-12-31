@@ -34,8 +34,9 @@ Link şöyle olur: `https://KULLANICIADIN.github.io/DEPO-ADI/`
 - Telefon kullanıcıyı bir kez sorar, sonra hatırlar. Çıkmak için sağ üstteki **isim · Çıkış** düğmesi.
 - Üstte herkesin simgesi vardır. Simgeye dokununca o kişinin kişisel görevleri açılır; kırmızı sayı bekleyen görevdir.
 - Kişisel görevi sadece sahibi, ortak görevleri herkes işaretler. Ortak görev günde birden çok kez yapılabilir.
-- **+ Görev ekle** ile herkes kendine ya da başkasına görev ekler (bir kez / her gün, 10–100 altın). Sadece ekleyen silebilir.
-- Her görev altın kazandırır. Toplam altın, kişinin `users` belgesindeki `gold` alanında tutulur.
+- **+ Görev ekle** ile herkes kendine ya da başkasına görev ekler (bir kez / her gün). Sadece ekleyen silebilir.
+- **Ortak görevler:** listenin altındaki **+ Ortak görev ekle** ile herkes ekler, **Düzenle → Kaldır** ile herkes çıkarır. Hazır görevler aynı yerden geri getirilir. Eklenenler `users/%40ortak` belgesinde durur.
+- Her görev 1 altın kazandırır. Toplam altın, kişinin `users` belgesindeki `gold` alanında tutulur.
 - Yanlış işareti sadece yapan kişi görevin altındaki **Geri al** ile kaldırır.
 - Başlangıç tarihi 31 Aralık 2026'dır (`app.js` → `START`).
 - Görevleri değiştirmek için: `app.js` en üstteki `TASKS` listesi.

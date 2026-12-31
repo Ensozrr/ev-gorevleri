@@ -10,6 +10,9 @@ export async function createStore() {
   return demoStore();
 }
 
+// Ortak görevlerin durduğu özel belge (users koleksiyonunda, isimsiz; kişi listesinde görünmez).
+export const SHARED = '@ortak';
+
 const newTaskId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 async function firebaseStore(cfg) {
@@ -48,7 +51,10 @@ async function firebaseStore(cfg) {
     },
 
     subscribeUsers(cb) {
-      return fs.onSnapshot(col('users'), (s) => cb(rows(s).filter((u) => u.name)), (e) => console.error(e));
+      return fs.onSnapshot(col('users'), (s) => {
+        const all = rows(s);
+        cb(all.filter((u) => u.name), all.find((u) => u.id === encodeURIComponent(SHARED)) || {});
+      }, (e) => console.error(e));
     },
 
     // extra: kişisel görevin başlığı/emojisi. onceOwner: tek seferlik kişisel görevin sahibi;
@@ -61,16 +67,22 @@ async function firebaseStore(cfg) {
       await b.commit();
     },
 
-    async unmark(it, coins, reopen) {
+    // owner: tek seferlik görevin sahibi (kişi ya da SHARED); verilirse görev yeniden açılır.
+    async unmark(it, coins, owner = null) {
       const b = fs.writeBatch(db);
       b.delete(fs.doc(db, 'completions', it.id));
-      b.update(userDoc(it.user), { gold: fs.increment(-coins), ...(reopen ? { [`tasks.${it.task}.done`]: fs.deleteField() } : {}) });
+      b.update(userDoc(it.user), { gold: fs.increment(-coins) });
+      if (owner) b.update(userDoc(owner), { [`tasks.${it.task}.done`]: fs.deleteField() });
       await b.commit();
     },
 
     // Kişisel görevler, kişinin users belgesindeki "tasks" alanında durur.
     async addTask(to, t) {
-      await fs.setDoc(userDoc(to), { name: to, tasks: { [newTaskId()]: t } }, { merge: true });
+      await fs.setDoc(userDoc(to), { ...(to === SHARED ? {} : { name: to }), tasks: { [newTaskId()]: t } }, { merge: true });
+    },
+
+    async setHidden(id, hidden) {
+      await fs.setDoc(userDoc(SHARED), { hidden: { [id]: hidden } }, { merge: true });
     },
 
     async removeTask(to, id) {
@@ -96,12 +108,12 @@ function demoStore() {
   let seen = new Set(Object.keys(data.c));
 
   const list = (a, b) => Object.entries(data.c).map(([id, v]) => ({ id, ...v })).filter((x) => x.date >= a && x.date <= b);
-  const names = () => Object.values(data.u);
+  const names = () => [Object.values(data.u).filter((u) => u.name), data.u[SHARED] || {}];
   const ukey = (name) => name.toLocaleLowerCase('tr-TR');
 
   function emit() {
     for (const s of rangeSubs) s.cb(list(s.a, s.b));
-    for (const cb of userSubs) cb(names());
+    for (const cb of userSubs) cb(...names());
     for (const id of Object.keys(data.c)) {
       if (seen.has(id)) continue;
       const it = { id, ...data.c[id] };
@@ -126,7 +138,7 @@ function demoStore() {
         for (const [id, v] of Object.entries(data.c)) if (v.at > since) cb({ id, ...v });
       });
     },
-    subscribeUsers(cb) { return sub(userSubs, cb, () => cb(names())); },
+    subscribeUsers(cb) { return sub(userSubs, cb, () => cb(...names())); },
     async mark(date, task, user, coins, extra = {}, onceOwner = null) {
       data = load();
       const id = `${date}_${task}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -136,20 +148,21 @@ function demoStore() {
       if (onceOwner) data.u[ukey(onceOwner)].tasks[task].done = date;
       save();
     },
-    async unmark(it, coins, reopen) {
+    async unmark(it, coins, owner = null) {
       data = load();
       delete data.c[it.id];
       const u = data.u[ukey(it.user)];
       u.gold = (u.gold || 0) - coins;
-      if (reopen) delete u.tasks[it.task].done;
+      if (owner) delete data.u[ukey(owner)].tasks[it.task].done;
       save();
     },
     async addTask(to, t) {
       data = load();
-      const u = (data.u[ukey(to)] ||= { name: to, at: Date.now() });
+      const u = (data.u[ukey(to)] ||= to === SHARED ? {} : { name: to, at: Date.now() });
       (u.tasks ||= {})[newTaskId()] = t;
       save();
     },
+    async setHidden(id, hidden) { data = load(); ((data.u[SHARED] ||= {}).hidden ||= {})[id] = hidden; save(); },
     async removeTask(to, id) { data = load(); delete data.u[ukey(to)].tasks[id]; save(); },
     async addUser(name) { data = load(); data.u[ukey(name)] = { ...data.u[ukey(name)], name, at: Date.now() }; save(); },
   };
